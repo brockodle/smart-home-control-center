@@ -2622,7 +2622,7 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   overflow: hidden;
 }
 
-/* Same presentory plate language as branded hub tiles (less wash, more density). */
+/* Same solid presentory plate as branded hub tiles — empty cells stay dark. */
 .hub-today__band::before {
   content: '';
   position: absolute;
@@ -2633,14 +2633,14 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   background:
     radial-gradient(
       circle at 108% -28%,
-      color-mix(in srgb, var(--band-accent) 32%, transparent),
+      color-mix(in srgb, var(--band-accent) 28%, transparent),
       transparent 52%
     ),
     linear-gradient(
       118deg,
-      color-mix(in srgb, var(--tile-deep) 88%, transparent) 0%,
-      color-mix(in srgb, var(--tile-mid) 84%, transparent) 55%,
-      color-mix(in srgb, var(--tile-lift) 78%, transparent) 140%
+      var(--tile-deep) 0%,
+      var(--tile-mid) 55%,
+      var(--tile-lift) 140%
     );
 }
 
@@ -2654,22 +2654,22 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   background-image: url('/parchment.webp');
   background-size: 200px auto;
   background-repeat: repeat;
-  opacity: 0.42;
+  opacity: 0.38;
   mix-blend-mode: soft-light;
 }
 
 .hub-today__band--today {
   --band-accent: #e0b040;
-  --tile-deep: #140e06;
-  --tile-mid: #2a1c08;
-  --tile-lift: #4a3010;
+  --tile-deep: #0c0904;
+  --tile-mid: #1a1206;
+  --tile-lift: #2e1e0a;
 }
 
 .hub-today__band--continue {
   --band-accent: #c8a060;
-  --tile-deep: #120a06;
-  --tile-mid: #28140a;
-  --tile-lift: #482010;
+  --tile-deep: #0a0704;
+  --tile-mid: #181008;
+  --tile-lift: #2c180c;
 }
 
 .hub-today__toggle,
@@ -2702,7 +2702,7 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
 
 /* Content region: loader mask until rows settle (Up Next–style). */
 .hub-today__stage {
-  min-height: 52px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -2729,13 +2729,18 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   min-width: 0;
 }
 
-/* Stack weather + media; full-bleed 1-col track (weather fades when rows arrive). */
+/*
+ * Stack weather + media on one track. Weather sizes the stage only when it is
+ * the sole child; when rows arrive it overlays and fades out so the plate
+ * stays flush to the tile bottoms (no empty band gap).
+ */
 .hub-today__stage--swap {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-content: stretch;
   justify-items: stretch;
-  align-items: stretch;
+  align-items: start;
 }
 
 .hub-today__stage--swap > .hub-today__weather,
@@ -2759,12 +2764,16 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   opacity: 1;
   pointer-events: auto;
   z-index: 1;
+  position: relative;
 }
 
 .hub-today__weather--out {
   opacity: 0;
   pointer-events: none;
   z-index: 0;
+  position: absolute;
+  inset: 0;
+  align-self: stretch;
 }
 
 .hub-today__content--in {
@@ -2777,12 +2786,13 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   align-items: center;
   gap: 10px;
   width: 100%;
+  height: 100%;
   margin: 0;
-  padding: 8px 10px;
+  padding: 12px 12px;
   box-sizing: border-box;
   border: none;
   border-radius: 0;
-  background: color-mix(in srgb, var(--tile-deep) 62%, transparent);
+  background: color-mix(in srgb, var(--tile-deep) 78%, #000 12%);
   color: var(--hub-title);
   cursor: pointer;
   font: inherit;
@@ -2910,24 +2920,21 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   display: flex;
 }
 
-.hub-today__grid > li:only-child,
-.hub-today__grid > li:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
+/* Always 2-col — a lone tile stays in one cell (no full-width stretch). */
 
 /* Full-bleed chips; flush abutting; tile overflow clips rounded corners. */
 .hub-today__item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
   box-sizing: border-box;
-  padding: 8px 10px;
+  padding: 10px 10px;
   border-radius: 0;
-  background: color-mix(in srgb, var(--tile-deep) 62%, transparent);
+  background: color-mix(in srgb, var(--tile-deep) 78%, #000 12%);
   color: var(--hub-title);
   border: none;
   box-shadow: none;
@@ -2943,10 +2950,10 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
 .hub-today__hit {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 34px;
+  min-height: 48px;
   margin: 0;
   padding: 0;
   text-align: left;
@@ -2970,18 +2977,18 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
 }
 
 .hub-today__action.btn {
-  min-height: 26px;
-  padding: 2px 8px;
-  font-size: 0.78rem;
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 0.84rem;
   line-height: 1;
   white-space: nowrap;
 }
 
 .hub-today__poster {
-  flex: 0 0 26px;
-  width: 26px;
-  height: 36px;
-  border-radius: 1px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 56px;
+  border-radius: 2px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--theme-accent, var(--tile-accent)) 40%, transparent);
   background: rgba(0, 0, 0, 0.35);
@@ -3005,12 +3012,12 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .hub-today__row-title {
   font-family: 'Pirata One', cursive;
-  font-size: 0.82rem;
+  font-size: 1rem;
   letter-spacing: 0.2px;
   line-height: 1.1;
   color: var(--theme-header, var(--hub-title));
@@ -3022,7 +3029,7 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
 
 .hub-today__row-sub {
   font-family: system-ui, sans-serif;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   letter-spacing: 0.01em;
   line-height: 1.15;
   color: var(--theme-subhead, color-mix(in srgb, var(--hub-title) 62%, transparent));
@@ -3056,13 +3063,9 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
 }
 
 .app--drawer-nav[data-section='hub'] .hub-today__grid {
+  /* Side-by-side bands: one column of chips each (still no lone-tile stretch). */
   grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
-}
-
-.app--drawer-nav[data-section='hub'] .hub-today__grid > li:only-child,
-.app--drawer-nav[data-section='hub'] .hub-today__grid > li:last-child:nth-child(odd) {
-  grid-column: auto;
 }
 
 .app--drawer-nav[data-section='hub'] .hub-today__toggle {
@@ -3080,23 +3083,32 @@ html.ua-firefox-android .app--hamburger-nav .hub-tile--now-playing.status-card--
 }
 
 .app--drawer-nav[data-section='hub'] .hub-today__item {
-  padding: 6px 8px;
+  padding: 8px 8px;
+}
+
+.app--drawer-nav[data-section='hub'] .hub-today__hit {
+  min-height: 40px;
+  gap: 8px;
 }
 
 .app--drawer-nav[data-section='hub'] .hub-today__poster {
-  width: 22px;
-  height: 30px;
-  flex-basis: 22px;
+  width: 32px;
+  height: 44px;
+  flex-basis: 32px;
 }
 
 .app--drawer-nav[data-section='hub'] .hub-today__row-title {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
+}
+
+.app--drawer-nav[data-section='hub'] .hub-today__row-sub {
+  font-size: 0.68rem;
 }
 
 .app--drawer-nav[data-section='hub'] .hub-today__action.btn {
-  min-height: 24px;
-  padding: 1px 7px;
-  font-size: 0.72rem;
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 0.76rem;
 }
 
 .hub-tile {
@@ -13408,10 +13420,15 @@ button.weather-tab__cell:active {
   .app--hamburger-nav .hub-tile[data-theme='network'] .hub-tile__status,
   .app--hamburger-nav .hub-tile[data-theme='cinema'] .hub-tile__status,
   .app--hamburger-nav .hub-tile[data-theme='tv'] .hub-tile__status {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     white-space: normal;
-    overflow: visible;
-    text-overflow: unset;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: center;
+    max-width: 100%;
   }
 
   .app--hamburger-nav .hub-tile[data-theme='smart'] {
@@ -13591,7 +13608,7 @@ button.weather-tab__cell:active {
   .app--hamburger-nav .hub-tile[data-theme='network'] .hub-tile__titles,
   .app--hamburger-nav .hub-tile[data-theme='tv'] .hub-tile__titles {
     min-width: 0;
-    overflow: visible;
+    overflow: hidden;
     width: 100%;
     text-align: center;
     align-items: center;

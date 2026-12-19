@@ -82,24 +82,37 @@ export const tvDetailCache = new TtlLruCache<TmdbTvDetailPayload | null, number>
   ttlMs: TV_DETAIL_CACHE_MS,
 });
 
+/** Inflight dedupe — bulk schedule resolve must not stampede the same id. */
+const tvDetailInflight = new Map<number, Promise<TmdbTvDetailPayload | null>>();
+
 export async function fetchTmdbTvDetail(tmdbId: number): Promise<TmdbTvDetailPayload | null> {
   if (tvDetailCache.has(tmdbId)) return tvDetailCache.get(tmdbId) ?? null;
-  try {
-    const r = await fetch(tmdbUrl(`/tv/${tmdbId}`, { language: 'en-US' }), {
-      headers: tmdbHeaders(),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) {
-      tvDetailCache.set(tmdbId, null);
+  const pending = tvDetailInflight.get(tmdbId);
+  if (pending) return pending;
+
+  const job = (async (): Promise<TmdbTvDetailPayload | null> => {
+    try {
+      const r = await fetch(tmdbUrl(`/tv/${tmdbId}`, { language: 'en-US' }), {
+        headers: tmdbHeaders(),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) {
+        // Cache definitive misses only. Rate limits / 5xx must not poison airsToday for 30m.
+        if (r.status === 404) tvDetailCache.set(tmdbId, null);
+        return null;
+      }
+      const data = (await r.json()) as TmdbTvDetailPayload;
+      tvDetailCache.set(tmdbId, data);
+      return data;
+    } catch {
       return null;
+    } finally {
+      tvDetailInflight.delete(tmdbId);
     }
-    const data = (await r.json()) as TmdbTvDetailPayload;
-    tvDetailCache.set(tmdbId, data);
-    return data;
-  } catch {
-    tvDetailCache.set(tmdbId, null);
-    return null;
-  }
+  })();
+
+  tvDetailInflight.set(tmdbId, job);
+  return job;
 }
 
 export function formatAirDate(iso: string): string {

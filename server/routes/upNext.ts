@@ -794,6 +794,23 @@ async function resolveItemFocus(item: UpNextItem): Promise<UpNextFocus | null> {
   return focus;
 }
 
+/** Bound TMDB fan-out so schedule enrich does not 429 and empty airsToday. */
+async function mapPool<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  const worker = async () => {
+    while (i < items.length) {
+      const idx = i++;
+      out[idx] = await fn(items[idx]!);
+    }
+  };
+  const n = Math.max(1, Math.min(concurrency, items.length));
+  await Promise.all(Array.from({ length: n }, () => worker()));
+  return out;
+}
+
+const SCHEDULE_RESOLVE_CONCURRENCY = 6;
+
 async function buildScheduleListPayload(revision: number): Promise<UpNextListPayload> {
   let store = ensureStore();
   let listRevision = revision;
@@ -801,7 +818,9 @@ async function buildScheduleListPayload(revision: number): Promise<UpNextListPay
   // Conditional Done → Coming Soon: watched TV with a future episode/season date only.
   const watchedTv = store.items.filter((i) => i.watched && i.type === 'tv');
   if (watchedTv.length) {
-    const watchedSchedules = await Promise.all(watchedTv.map((item) => resolveItemSchedule(item)));
+    const watchedSchedules = await mapPool(watchedTv, SCHEDULE_RESOLVE_CONCURRENCY, (item) =>
+      resolveItemSchedule(item)
+    );
     let reopened = false;
     for (let i = 0; i < watchedTv.length; i++) {
       const item = watchedTv[i];
@@ -824,7 +843,9 @@ async function buildScheduleListPayload(revision: number): Promise<UpNextListPay
   }
 
   const unwatched = store.items.filter((i) => !i.watched);
-  const schedules = await Promise.all(unwatched.map((item) => resolveItemSchedule(item)));
+  const schedules = await mapPool(unwatched, SCHEDULE_RESOLVE_CONCURRENCY, (item) =>
+    resolveItemSchedule(item)
+  );
 
   const comingSoonFlags = unwatched.map((item, idx) =>
     isComingSoonSchedule(schedules[idx], {
