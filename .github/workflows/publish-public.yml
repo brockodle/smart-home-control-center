@@ -1,0 +1,28 @@
+name: Publish sanitized Smart Home Control Center
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build sanitized tree
+        env:
+          PUBLIC_SOURCE_REF: master
+          SKIP_E2E: '0'
+        run: node scripts/publish-public.mjs --out "$RUNNER_TEMP/smart-home-control-center"
+      - name: Push private staging repo
+        env:
+          PUBLIC_REMOTE: https://x-access-token:${{ secrets.PUBLIC_PUBLISH_TOKEN }}@github.com/brockodle/smart-home-control-center.git
+        run: node scripts/publish-public.mjs --out "$RUNNER_TEMP/smart-home-control-center" --skip-e2e --push

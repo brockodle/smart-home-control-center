@@ -1,0 +1,18 @@
+# Audiobookshelf on the homelab (LAN).
+# Deploy: npm run deploy:audiobookshelf
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    restart: unless-stopped
+    ports:
+      # LAN-only bind (same pattern as touchscreen-auth)
+      - "nas.example:13378:80"
+    environment:
+      TZ: America/Los_Angeles
+    volumes:
+      - ./config:/config
+      - ./metadata:/metadata
+      # Drop .m4b / .mp3 / author folders here (host: ~/Audiobooks)
+      - /home/operator/Audiobooks:/audiobooks
+      - ./podcasts:/podcasts

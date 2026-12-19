@@ -1,0 +1,24 @@
+[Unit]
+Description=Smart Home Control Center Chromium kiosk
+After=graphical-session.target touchscreen-home.service
+Wants=touchscreen-home.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/touchscreen-home
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+Environment=PORT=3000
+# In-app OSK is used; leave system onboard off (set KIOSK_OSK=1 to re-enable)
+Environment=KIOSK_OSK=0
+ExecStartPre=/bin/mkdir -p %h/touchscreen-home-data/logs
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/health >/dev/null && exit 0; sleep 1; done; exit 1'
+ExecStart=/bin/bash %h/touchscreen-home/scripts/kiosk.sh
+Restart=always
+RestartSec=5
+StandardOutput=append:%h/touchscreen-home-data/logs/kiosk.log
+StandardError=append:%h/touchscreen-home-data/logs/kiosk.log
+SyslogIdentifier=touchscreen-home-kiosk
+
+[Install]
+WantedBy=default.target

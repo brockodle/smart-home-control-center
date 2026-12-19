@@ -1,0 +1,21 @@
+[Unit]
+Description=Smart Home Control Center API server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/touchscreen-home
+Environment=PORT=3000
+Environment=HOST=0.0.0.0
+Environment=NODE_ENV=production
+ExecStartPre=/bin/mkdir -p %h/touchscreen-home-data/logs
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=3
+StandardOutput=append:%h/touchscreen-home-data/logs/server.log
+StandardError=append:%h/touchscreen-home-data/logs/server.log
+SyslogIdentifier=touchscreen-home
+
+[Install]
+WantedBy=default.target

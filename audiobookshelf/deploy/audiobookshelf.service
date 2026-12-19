@@ -1,0 +1,24 @@
+[Unit]
+Description=Audiobookshelf (Docker Compose)
+After=docker.service network-online.target NetworkManager-wait-online.service remote-fs.target
+Wants=network-online.target
+Requires=docker.service
+StartLimitIntervalSec=180
+StartLimitBurst=10
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=operator
+Group=operator
+WorkingDirectory=/home/operator/Docker/audiobookshelf
+# Bind publishes use nas.example — wait until that address exists after power loss / DHCP.
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 90); do ip -4 addr show | grep -q "nas.example" && exit 0; sleep 2; done; echo "LAN IP nas.example not ready after 180s" >&2; exit 1'
+ExecStart=/bin/bash -c 'set -euo pipefail; /usr/bin/docker compose up -d --remove-orphans; sleep 1; if /usr/bin/docker compose ps --status exited --status created --status dead -q 2>/dev/null | grep -q .; then /usr/bin/docker compose up -d --force-recreate --remove-orphans; fi'
+ExecStop=/usr/bin/docker compose stop
+TimeoutStartSec=0
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

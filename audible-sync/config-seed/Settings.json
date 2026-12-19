@@ -1,0 +1,10 @@
+{
+  "ImportEpisodes": false,
+  "DownloadMyBooks": true,
+  "DownloadPdfOnlyWhenBookDownloaded": true,
+  "TokenStorageMethod": "Plaintext",
+  "Books": "/data",
+  "InProgress": "/config/in-progress",
+  "UseWidevine": false,
+  "Request_xHE_AAC": false
+}

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audible → Audiobookshelf</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <h1>Audible → Library</h1>
+        <p class="muted">
+          Sync owned Audible titles into Audiobookshelf via Libation (LAN only).
+        </p>
+      </header>
+
+      <section class="card" id="status-card">
+        <h2>Status</h2>
+        <div id="status" class="muted">Loading…</div>
+      </section>
+
+      <section class="card">
+        <h2>1. Link Audible account</h2>
+        <div class="row">
+          <label>
+            Email
+            <input id="account" type="email" autocomplete="username" placeholder="you@example.com" />
+          </label>
+          <label>
+            Locale
+            <select id="locale">
+              <option value="us">US</option>
+              <option value="uk">UK</option>
+              <option value="ca">CA</option>
+              <option value="au">AU</option>
+              <option value="de">DE</option>
+              <option value="fr">FR</option>
+              <option value="jp">JP</option>
+              <option value="in">IN</option>
+              <option value="es">ES</option>
+            </select>
+          </label>
+          <button type="button" id="btn-login-start">Start login</button>
+        </div>
+        <div id="login-step2" class="hidden">
+          <p>
+            Open <strong>this exact link</strong> (do not click Start login again), sign in to
+            Amazon/Audible, then copy the <strong>full URL</strong> from the address bar (the page
+            may look broken — that’s OK):
+          </p>
+          <p><a id="login-url" href="#" target="_blank" rel="noopener"></a></p>
+          <label>
+            Redirect URL
+            <input id="response-url" type="url" placeholder="https://…" />
+          </label>
+          <button type="button" id="btn-login-complete">Finish login</button>
+        </div>
+        <p id="login-msg" class="msg"></p>
+      </section>
+
+      <section class="card">
+        <h2>2. Library</h2>
+        <div class="row">
+          <button type="button" id="btn-refresh">Refresh list</button>
+          <button type="button" id="btn-scan">Rescan Audible</button>
+          <button type="button" id="btn-liberate-selected">Download selected</button>
+          <button type="button" id="btn-liberate-all">Download all new</button>
+          <button type="button" id="btn-abs-scan">Scan Audiobookshelf</button>
+        </div>
+        <div class="row filters">
+          <label class="check"><input type="checkbox" id="hide-liberated" checked /> Hide already downloaded</label>
+          <input id="filter" type="search" placeholder="Filter title/author…" />
+          <div class="sort-controls" role="group" aria-label="Library sort">
+            <label>
+              Sort by
+              <select id="sort-key">
+                <option value="title">Title</option>
+                <option value="author">Author</option>
+                <option value="asin">ASIN</option>
+                <option value="status">Status</option>
+              </select>
+            </label>
+            <button type="button" id="btn-sort-dir" class="sort-dir" aria-label="Flip sort direction">
+              A→Z
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="check-all" /></th>
+                <th>
+                  <button type="button" class="th-sort" data-sort="title" aria-label="Sort by title">
+                    Title <span class="th-sort__dir" aria-hidden></span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="th-sort" data-sort="author" aria-label="Sort by author">
+                    Author <span class="th-sort__dir" aria-hidden></span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="th-sort" data-sort="asin" aria-label="Sort by ASIN">
+                    ASIN <span class="th-sort__dir" aria-hidden></span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="th-sort" data-sort="status" aria-label="Sort by status">
+                    Status <span class="th-sort__dir" aria-hidden></span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="books-body">
+              <tr><td colspan="5" class="muted">Load library after login.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="progress-card">
+        <h2>Progress</h2>
+        <div class="progress-meta">
+          <span id="progress-label" class="muted">Idle</span>
+          <span id="progress-count" class="muted"></span>
+        </div>
+        <div
+          class="progress-track"
+          id="progress-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-label="Download progress"
+        >
+          <div id="progress-bar" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Job log</h2>
+        <pre id="log" class="log"></pre>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

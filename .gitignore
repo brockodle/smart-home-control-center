@@ -1,0 +1,27 @@
+node_modules/
+dist/
+dist-server/
+.env
+.env.example
+.env.nas
+data/
+*.log
+.DS_Store
+*.tsbuildinfo
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+auth-service/.deploy-passwords
+auth-service/.env
+auth-service/data/
+
+# Capacitor / Android local build artifacts
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+*.apk
+*.aab
+*.keystore

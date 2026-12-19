@@ -1,0 +1,19 @@
+{
+  "urls": {
+    "homeAssistant": "",
+    "jellyfin": "",
+    "immich": "",
+    "cinema": "",
+    "cinemaReceiver": "",
+    "deco": ""
+  },
+  "roku": {
+    "enabled": false,
+    "devices": []
+  },
+  "androidTv": {
+    "enabled": false,
+    "devices": []
+  },
+  "quickActions": []
+}

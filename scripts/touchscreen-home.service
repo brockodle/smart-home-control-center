@@ -1,0 +1,18 @@
+# Legacy copy — canonical units live in scripts/systemd/
+# Use: npm run deploy
+[Unit]
+Description=Smart Home Control Center hub (legacy path — prefer scripts/systemd/)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/touchscreen-home
+Environment=PORT=3000
+Environment=HOST=0.0.0.0
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

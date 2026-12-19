@@ -1,0 +1,43 @@
+# Libation + LAN Audible sync UI on the Ubuntu NAS.
+# Deploy: npm run deploy:audible-sync
+#
+# Books land in /home/operator/Audiobooks (same mount as Audiobookshelf /audiobooks).
+# Sync UI: http://nas.example:13379
+
+services:
+  libation:
+    image: rmcrackan/libation:latest
+    container_name: libation
+    restart: unless-stopped
+    # Image default user is 1001:1001 — host mounts must be writable by that uid.
+    command: ["sleep", "infinity"]
+    environment:
+      LIBATION_CONFIG_DIR: /config
+      LIBATION_BOOKS_DIR: /data
+      SLEEP_TIME: "-1"
+      TZ: America/Los_Angeles
+    volumes:
+      - ./config:/config
+      - /home/operator/Audiobooks:/data
+
+  audible-sync:
+    build: ./sync-ui
+    container_name: audible-sync
+    restart: unless-stopped
+    ports:
+      - "nas.example:13379:13379"
+    environment:
+      PORT: "13379"
+      LIBATION_CONTAINER: libation
+      LIBATION_CONFIG_DIR: /config
+      LIBATION_BOOKS_DIR: /data
+      LIBATION_FILES_DIR: /config
+      ABS_URL: ${ABS_URL:-http://nas.example:13378}
+      ABS_API_KEY: ${ABS_API_KEY:-}
+      TZ: America/Los_Angeles
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config:/config
+      - /home/operator/Audiobooks:/data
+    depends_on:
+      - libation

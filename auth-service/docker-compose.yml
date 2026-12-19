@@ -1,0 +1,19 @@
+services:
+  touchscreen-auth:
+    build: .
+    container_name: touchscreen-auth
+    restart: unless-stopped
+    ports:
+      - "nas.example:3010:3010"
+    environment:
+      - PORT=3010
+      - HOST=0.0.0.0
+      - DATA_DIR=/data
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set in .env}
+      - JWT_TTL=${JWT_TTL:-30d}
+      - TOTP_ISSUER=${TOTP_ISSUER:-Smart Home Control Center}
+      - SEED_USERS=${SEED_USERS:-operator,household}
+      # One-time QR page: http://nas.example:3010/enroll?token=…
+      - ENROLL_TOKEN=${ENROLL_TOKEN:-}
+    volumes:
+      - ./data:/data

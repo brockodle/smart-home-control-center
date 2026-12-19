@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content" />
+    <meta name="theme-color" content="#2a1f15" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon-16x16.png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
+    <link rel="icon" type="image/png" href="/icon-512.png" sizes="512x512" />
+    <title>Smart Home Control Center</title>
+    <!-- LCP: Smart Home hub glyph — discoverable before lazy HomePage chunk mounts.
+         imagesrcset must include the /picontrol base (Vite only rewrites href/src). -->
+    <link
+      rel="preload"
+      as="image"
+      href="/hub-icons/smart-home.w160.webp"
+      type="image/webp"
+      fetchpriority="high"
+      imagesrcset="/picontrol/hub-icons/smart-home.w80.webp 80w, /picontrol/hub-icons/smart-home.w160.webp 160w, /picontrol/hub-icons/smart-home.w240.webp 240w"
+      imagesizes="88px"
+    />
+    <!-- Do not <link> /src/index.css here — main.tsx imports it. A second link
+         double-fetches ~240KB CSS under Vite dev and tanks Lighthouse FCP/LCP. -->
+    <style>
+      /* Critical boot paint — full CSS loads async in production (see vite.config). */
+      html, body {
+        margin: 0;
+        background: #2a1f15;
+        color: #ffffff;
+      }
+      #root:empty {
+        min-height: 100vh;
+        min-height: 100lvh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+[Unit]
+Description=Android TV ADB mDNS watcher (nas-host → Pi wifi-debug)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Env: PI_API_BASE, DATA_SYNC_SECRET, POLL_SECONDS, optional DEVICE_ID / ADB_BIN
+EnvironmentFile=-%h/touchscreen-home-data/android-tv-mdns-watch.env
+WorkingDirectory=%h
+ExecStart=%h/touchscreen-home/scripts/android-tv-mdns-watch.sh
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=android-tv-mdns-watch
+
+[Install]
+WantedBy=default.target

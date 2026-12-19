@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Smart Home Control Center Kiosk
+Comment=Launch Chromium kiosk for game room hub
+Exec=/home/operator/touchscreen-home/scripts/kiosk.sh
+X-GNOME-Autostart-enabled=true
+NoDisplay=false

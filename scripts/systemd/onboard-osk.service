@@ -1,0 +1,17 @@
+[Unit]
+Description=Onboard on-screen keyboard for touchscreen kiosk
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+# Single-instance: exit success if already running (kiosk ensure-osk may start it)
+ExecStartPre=/bin/bash -c 'pgrep -x onboard >/dev/null && exit 0; exit 0'
+ExecStart=/usr/bin/onboard
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

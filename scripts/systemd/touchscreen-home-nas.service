@@ -1,0 +1,24 @@
+[Unit]
+Description=Smart Home Control Center API (NAS / public tunnel instance)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/touchscreen-home
+Environment=PORT=3080
+Environment=HOST=127.0.0.1
+Environment=NODE_ENV=production
+Environment=TOUCHSCREEN_ROLE=nas
+# Create log dir early; prefer journal so systemd does not fail opening a missing append path.
+ExecStartPre=/bin/mkdir -p %h/touchscreen-home-data/logs
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 60); do ip -4 addr show | grep -q "nas.example" && exit 0; sleep 2; done; exit 0'
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=touchscreen-home-nas
+
+[Install]
+WantedBy=default.target
