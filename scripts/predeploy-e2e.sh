@@ -14,6 +14,10 @@ if [[ ! -d node_modules/@playwright/test ]]; then
   npm install
 fi
 
+if [[ "${CI:-}" == "true" ]]; then
+  npx playwright install --with-deps chromium
+fi
+
 echo "==> Playwright pre-deploy checks"
 npx playwright test
 echo "==> Playwright pre-deploy checks passed"
