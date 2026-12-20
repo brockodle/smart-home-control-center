@@ -7,6 +7,27 @@ import QRCode from 'qrcode';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const AUTH_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Load auth-service/.env for local `npm start`. Existing process env wins. */
+function loadLocalEnv(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  for (const raw of fs.readFileSync(filePath, 'utf8').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    const value = line.slice(eq + 1);
+    if (process.env[key] == null || process.env[key] === '') {
+      process.env[key] = value;
+    }
+  }
+}
+
+loadLocalEnv(path.join(AUTH_ROOT, '.env'));
 
 const PORT = Number(process.env.PORT || 3010);
 const HOST = process.env.HOST || '0.0.0.0';

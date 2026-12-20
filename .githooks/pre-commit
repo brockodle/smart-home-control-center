@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Block commits that include private env files or filled public templates.
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+exec bash "$ROOT/scripts/check-no-secrets.sh"

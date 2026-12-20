@@ -25,29 +25,17 @@ git clone https://github.com/brockodle/smart-home-control-center.git
 cd smart-home-control-center
 ```
 
-2. Copy the example env and device catalog.
+2. Generate the private env files. This writes gitignored local files and fills random secrets.
 
 ```bash
-cp .env.example .env
-cp config/services.example.json config/services.json
-cp auth-service/.env.example auth-service/.env
+npm run setup
 ```
 
-3. Fill only the required keys.
-
-In `.env`:
-
-- `JWT_SECRET` — a long random string
-- `AUTH_API_URL=http://127.0.0.1:3010`
-
-In `auth-service/.env`:
-
-- the same `JWT_SECRET`
-- `SEED_USERS=operator`
+That creates `.env`, `auth-service/.env`, `docker/stack.env`, and `config/services.json`. Each env file lists `SEED_USERS`, the default OTP login username (`operator`). Do not commit those files. The public templates keep secret fields empty. Setup also installs a local pre-commit check that rejects those private files.
 
 Leave Home Assistant, Immich, Jellyfin, Audiobookshelf, Home Cinema, and Deco keys empty until you run those services.
 
-4. Start auth, then the app. Do not pull from any existing kiosk.
+3. Start auth, then the app. Do not pull from any existing kiosk.
 
 ```bash
 cd auth-service
@@ -62,7 +50,50 @@ npm install
 DEV_PULL=0 npm run dev
 ```
 
-5. Open `http://127.0.0.1:5173/picontrol/`.
+4. Open `http://127.0.0.1:5173/picontrol/`. Sign in as the `SEED_USERS` value from `.env`. The setup command prints that username and the local enroll URL.
+
+## Docker
+
+Docker Compose can run the hub, the auth service, and the optional backends in one stack.
+
+```bash
+npm run setup
+docker compose up -d
+```
+
+`docker compose` reads the generated project `.env`. `bash scripts/docker-up.sh` does the same setup, then builds and starts the stack:
+
+
+
+- Hub — `http://127.0.0.1:3080/picontrol/`
+- Auth enroll — printed by the script (`http://127.0.0.1:3010/enroll?token=…`)
+- Jellyfin — `http://127.0.0.1:8096/`
+- Audiobookshelf — `http://127.0.0.1:13378/`
+- Audible Sync — `http://127.0.0.1:13379/`
+- Home Assistant — `http://127.0.0.1:8123/`
+
+Immich stays off, and Photos stays hidden, until you opt in:
+
+```bash
+# in .env
+COMPOSE_PROFILES=media,photos,ha
+IMMICH_URL=http://immich-server:2283
+IMMICH_API_KEY=your-immich-key
+```
+
+Then run `npm run setup` and `docker compose up -d`.
+
+Finish each backend’s own setup wizard, then put its API key in `.env` and `docker/stack.env` and recreate the hub:
+
+```bash
+bash scripts/docker-compose.sh up -d app
+```
+
+Stop the stack with `npm run docker:down`. Logs: `npm run docker:logs`.
+
+Home Cinema, Deco, Forest Cam, Roku, and Android TV stay outside Compose. Point `CINEMA_URL`, `DECO_URL`, and the device catalog at those hosts when you have them.
+
+To start only the hub and auth, set `COMPOSE_PROFILES=` in `.env`. Use `media`, `photos`, and/or `ha` to choose optional groups. Photos stays hidden until `IMMICH_URL` and `IMMICH_API_KEY` are both set.
 
 ## How to check that it worked
 
@@ -98,5 +129,7 @@ Kiosk install and reverse proxy are optional. Use placeholder hosts such as `USE
 
 ## Where to go next
 
-- `.env.example` — every supported key
+- `.env.example` — every supported key, with empty secrets
+- `npm run setup` — generate private local env files
+- `npm run check:secrets` — confirm private env files are not tracked
 - `docs/` — device notes that do not depend on a private homelab

@@ -8,9 +8,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(__dirname, '..');
 
 // Prefer repo .env over any empty/stale shell exports (tsx watch does not reload .env alone).
+// Docker sets DOTENV_NO_OVERRIDE=1 so Compose environment wins over a mounted .env.
 dotenv.config({
   path: process.env.DOTENV_CONFIG_PATH || path.join(ROOT_DIR, '.env'),
-  override: true,
+  override: process.env.DOTENV_NO_OVERRIDE !== '1',
 });
 
 export const CONFIG_PATH = path.join(ROOT_DIR, 'config/services.json');

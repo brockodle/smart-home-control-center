@@ -1,6 +1,8 @@
 node_modules/
 data/
 .env
+.env.local
 .deploy-passwords
+.deploy-secrets
 .deploy-secrets
 *.log

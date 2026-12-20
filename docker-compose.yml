@@ -1,0 +1,267 @@
+name: smart-home
+
+# Full local stack: hub + auth + optional backends the hub can talk to.
+# Start with: bash scripts/docker-up.sh
+#
+# Core (always on): app, auth
+# Optional profiles (enabled by COMPOSE_PROFILES in .env):
+#   media   — Jellyfin, Audiobookshelf, Libation, Audible Sync
+#   photos  — Immich (off unless you opt in)
+#   ha      — Home Assistant
+#
+# Hardware / separate apps stay outside this file:
+#   Home Cinema, Deco, Forest Cam, Roku, Android TV
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *restart
+    build: .
+    container_name: smart-home-app
+    ports:
+      - "${APP_PORT:-3080}:3000"
+    environment:
+      NODE_ENV: production
+      DOTENV_NO_OVERRIDE: "1"
+      PORT: "3000"
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+      AUTH_API_URL: http://auth:3010
+      JWT_SECRET: ${JWT_SECRET:?Run npm run setup to generate JWT_SECRET}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-touchscreen_session}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-auto}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      HA_URL: ${HA_URL:-http://homeassistant:8123}
+      HA_TOKEN: ${HA_TOKEN:-}
+      JELLYFIN_URL: ${JELLYFIN_URL:-http://jellyfin-gateway:8096}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
+      JELLYFIN_USER_ID: ${JELLYFIN_USER_ID:-}
+      AUDIOBOOKSHELF_URL: ${AUDIOBOOKSHELF_URL:-http://audiobookshelf:80}
+      AUDIOBOOKSHELF_API_KEY: ${AUDIOBOOKSHELF_API_KEY:-}
+      AUDIBLE_SYNC_URL: ${AUDIBLE_SYNC_URL:-http://audible-sync:13379}
+      IMMICH_URL: ${IMMICH_URL:-}
+      IMMICH_API_KEY: ${IMMICH_API_KEY:-}
+      CINEMA_URL: ${CINEMA_URL:-}
+      DECO_URL: ${DECO_URL:-}
+      DECO_USERNAME: ${DECO_USERNAME:-admin}
+      DECO_PASSWORD: ${DECO_PASSWORD:-}
+      FOREST_CAM_URL: ${FOREST_CAM_URL:-}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      TMDB_ACCESS_TOKEN: ${TMDB_ACCESS_TOKEN:-}
+      TVDB_API_KEY: ${TVDB_API_KEY:-}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
+      HOMELAB_SSH_HOST: ${HOMELAB_SSH_HOST:-local}
+      ANDROID_TV_ADB_ENABLED: ${ANDROID_TV_ADB_ENABLED:-false}
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./data/app:/data
+      - ./config/services.json:/app/config/services.json:ro
+    depends_on:
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health/config').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  auth:
+    <<: *restart
+    build: ./auth-service
+    container_name: smart-home-auth
+    ports:
+      - "${AUTH_PORT:-3010}:3010"
+    environment:
+      PORT: "3010"
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+      JWT_SECRET: ${JWT_SECRET:?Run npm run setup to generate JWT_SECRET}
+      JWT_TTL: ${JWT_TTL:-30d}
+      TOTP_ISSUER: ${TOTP_ISSUER:-Smart Home Control Center}
+      SEED_USERS: ${SEED_USERS:-operator}
+      ENROLL_TOKEN: ${ENROLL_TOKEN:-}
+    volumes:
+      - ./data/auth:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3010/me').then((r)=>process.exit(r.status===401||r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+
+  jellyfin:
+    <<: *restart
+    profiles: ["media"]
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      JELLYFIN_PublishedServerUrl: ${JELLYFIN_PUBLISHED_URL:-http://127.0.0.1:8096}
+    volumes:
+      - ./data/jellyfin/config:/config
+      - ./data/jellyfin/cache:/cache
+      - ./data/jellyfin/media:/media
+    expose:
+      - "8096"
+
+  jellyfin-gateway:
+    <<: *restart
+    profiles: ["media"]
+    image: nginx:1.27-alpine
+    container_name: jellyfin-gateway
+    ports:
+      - "${JELLYFIN_PORT:-8096}:8096"
+    volumes:
+      - ./docker/jellyfin-gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - jellyfin
+
+  audiobookshelf:
+    <<: *restart
+    profiles: ["media"]
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    ports:
+      - "${AUDIOBOOKSHELF_PORT:-13378}:80"
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./data/audiobookshelf/config:/config
+      - ./data/audiobookshelf/metadata:/metadata
+      - ./data/audiobooks:/audiobooks
+      - ./data/audiobookshelf/podcasts:/podcasts
+
+  libation:
+    <<: *restart
+    profiles: ["media"]
+    image: rmcrackan/libation:latest
+    container_name: libation
+    command: ["sleep", "infinity"]
+    environment:
+      LIBATION_CONFIG_DIR: /config
+      LIBATION_BOOKS_DIR: /data
+      SLEEP_TIME: "-1"
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./data/audible-sync/config:/config
+      - ./data/audiobooks:/data
+
+  audible-sync:
+    <<: *restart
+    profiles: ["media"]
+    build: ./audible-sync/sync-ui
+    container_name: audible-sync
+    ports:
+      - "${AUDIBLE_SYNC_PORT:-13379}:13379"
+    environment:
+      PORT: "13379"
+      LIBATION_CONTAINER: libation
+      LIBATION_CONFIG_DIR: /config
+      LIBATION_BOOKS_DIR: /data
+      LIBATION_FILES_DIR: /config
+      ABS_URL: ${ABS_URL:-http://audiobookshelf:80}
+      ABS_API_KEY: ${AUDIOBOOKSHELF_API_KEY:-}
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data/audible-sync/config:/config
+      - ./data/audiobooks:/data
+    depends_on:
+      - libation
+      - audiobookshelf
+
+  homeassistant:
+    <<: *restart
+    profiles: ["ha"]
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    ports:
+      - "${HA_PORT:-8123}:8123"
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./data/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+
+  immich-server:
+    <<: *restart
+    profiles: ["photos"]
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4}
+    container_name: immich_server
+    ports:
+      - "${IMMICH_PORT:-2283}:2283"
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: ${IMMICH_DB_USERNAME:-postgres}
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD:-}
+      DB_DATABASE_NAME: ${IMMICH_DB_NAME:-immich}
+      REDIS_HOSTNAME: immich-redis
+    volumes:
+      - ./data/immich/library:/data
+      - ./data/immich/cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      immich-redis:
+        condition: service_healthy
+      immich-db:
+        condition: service_healthy
+
+  immich-machine-learning:
+    <<: *restart
+    profiles: ["photos"]
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v4}
+    container_name: immich_machine_learning
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./data/immich/model-cache:/cache
+
+  immich-redis:
+    <<: *restart
+    profiles: ["photos"]
+    image: docker.io/valkey/valkey:9
+    container_name: immich_redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  immich-db:
+    <<: *restart
+    profiles: ["photos"]
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich_postgres
+    environment:
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD:-}
+      POSTGRES_USER: ${IMMICH_DB_USERNAME:-postgres}
+      POSTGRES_DB: ${IMMICH_DB_NAME:-immich}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - ./data/immich/postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s

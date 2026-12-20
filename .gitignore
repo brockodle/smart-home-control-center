@@ -1,9 +1,16 @@
 node_modules/
 dist/
 dist-server/
+# Private generated env and secrets. Public templates stay tracked.
 .env
-.env.example
+.env.local
+.env.*.local
 .env.nas
+docker/stack.env
+auth-service/.env
+auth-service/.env.local
+auth-service/.deploy-secrets
+config/services.json
 data/
 *.log
 .DS_Store
